@@ -1,0 +1,23 @@
+$dest = Join-Path $env:TEMP "portal-test"
+$base = "http://localhost:8090"
+$cookies = Join-Path $dest "cookies.txt"
+$loginBody = Join-Path $dest "login.json"
+$badBody = Join-Path $dest "bad-login.json"
+[IO.File]::WriteAllText($loginBody, '{"email":"admin@example.com","password":"change-me-admin-password"}')
+[IO.File]::WriteAllText($badBody, '{"email":"admin@example.com","password":"wrong-password"}')
+
+Write-Output "LOGIN"
+curl.exe -s -c $cookies -H "Content-Type: application/json" --data-binary "@$loginBody" "$base/api/auth/login"
+Write-Output ""
+Write-Output "BAD LOGIN"
+curl.exe -s -o "$dest\bad.txt" -w "status=%{http_code}" -H "Content-Type: application/json" --data-binary "@$badBody" "$base/api/auth/login"
+Write-Output ""
+Get-Content "$dest\bad.txt"
+Write-Output ""
+Write-Output "ME"
+curl.exe -s -b $cookies "$base/api/auth/me"
+Write-Output ""
+Write-Output "CREATE"
+curl.exe -s -b $cookies -o "$dest\create.json" -w "status=%{http_code}" -F "name=ABC Technologies" -F "description=A short introduction for ABC Technologies." -F "logo=@$dest\logo.png;type=image/png" -F "video=@$dest\intro.mp4;type=video/mp4" -F "documents=@$dest\proposal.pdf;type=application/pdf" -F "documents=@$dest\brief.docx;type=application/vnd.openxmlformats-officedocument.wordprocessingml.document" "$base/api/clients"
+Write-Output ""
+Get-Content "$dest\create.json"
