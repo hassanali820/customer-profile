@@ -36,7 +36,7 @@ function errorHandler(err, req, res, next) {
 
   if (err.code === 'LIMIT_FILE_SIZE') {
     status = 400;
-    message = 'The uploaded file is too large.';
+    message = `The uploaded file is too large. Limits are video ${env.maxVideoMb} MB, logo ${env.maxLogoMb} MB, and each document ${env.maxDocumentMb} MB.`;
   } else if (err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT') {
     status = 400;
     message = 'Too many files were uploaded. You can add up to 20 documents at once.';

@@ -46,6 +46,10 @@ services:
   frontend:
     build: ./frontend
     restart: unless-stopped
+    environment:
+      MAX_VIDEO_MB: ${MAX_VIDEO_MB:-100}
+      MAX_DOCUMENT_MB: ${MAX_DOCUMENT_MB:-25}
+      MAX_LOGO_MB: ${MAX_LOGO_MB:-5}
     ports:
       - "${APP_PORT:-8080}:80"
     depends_on:
