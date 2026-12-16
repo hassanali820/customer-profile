@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
 function uploadFields(fields) {
   return multer({
     storage,
-    limits: { fileSize: env.maxVideoBytes, files: 25 },
+    limits: { fileSize: env.maxVideoBytes, files: 30 },
   }).fields(fields);
 }
 
@@ -30,7 +30,7 @@ function uploadDocuments() {
 
 const clientFields = [
   { name: 'logo', maxCount: 1 },
-  { name: 'video', maxCount: 1 },
+  { name: 'videos', maxCount: 5 },
   { name: 'documents', maxCount: 20 },
 ];
 
@@ -38,7 +38,7 @@ module.exports = {
   uploadClientFiles: uploadFields(clientFields),
   uploadClientUpdate: uploadFields([
     { name: 'logo', maxCount: 1 },
-    { name: 'video', maxCount: 1 },
+    { name: 'videos', maxCount: 5 },
   ]),
   uploadDocuments,
 };

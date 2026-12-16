@@ -31,9 +31,38 @@ CREATE TABLE IF NOT EXISTS documents (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE clients ALTER COLUMN video_path DROP NOT NULL;
+ALTER TABLE clients ALTER COLUMN video_mime_type DROP NOT NULL;
+
+CREATE TABLE IF NOT EXISTS videos (
+  id SERIAL PRIMARY KEY,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  original_name VARCHAR(255) NOT NULL,
+  stored_name VARCHAR(255) NOT NULL,
+  file_path TEXT NOT NULL,
+  mime_type VARCHAR(120) NOT NULL,
+  file_size BIGINT NOT NULL CHECK (file_size >= 0),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS feedback (
+  id SERIAL PRIMARY KEY,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  reviewer_name VARCHAR(80) NOT NULL,
+  company_name VARCHAR(120) NOT NULL,
+  comment TEXT NOT NULL,
+  rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  visitor_key VARCHAR(32) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (client_id, visitor_key)
+);
+
 CREATE INDEX IF NOT EXISTS idx_clients_created_at ON clients (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_clients_is_active ON clients (is_active);
 CREATE INDEX IF NOT EXISTS idx_documents_client_id ON documents (client_id);
+CREATE INDEX IF NOT EXISTS idx_videos_client_id ON videos (client_id, sort_order, id);
+CREATE INDEX IF NOT EXISTS idx_feedback_client_id ON feedback (client_id);
 
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$

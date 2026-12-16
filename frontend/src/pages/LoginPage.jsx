@@ -45,9 +45,9 @@ export default function LoginPage() {
           <span className="text-sm font-medium tracking-wide">Client Portal</span>
         </div>
         <div className="max-w-md">
-          <h1 className="text-4xl font-semibold leading-tight">Share a client profile with one link.</h1>
+          <h1 className="text-4xl font-semibold leading-tight">Share a candidate profile with one link.</h1>
           <p className="mt-4 text-base leading-7 text-slate-300">
-            Create a company profile, add a short introduction video, and share documents. Visitors open the public page without an account.
+            Add a candidate, upload videos and documents, then share one public link. Visitors can watch the profile and leave a response.
           </p>
         </div>
         <p className="text-sm text-slate-400">Administrator access only</p>

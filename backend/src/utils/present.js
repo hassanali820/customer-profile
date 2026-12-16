@@ -15,7 +15,45 @@ function presentDocument(row) {
   };
 }
 
-function presentClient(row, documents) {
+function presentVideo(row, hasPoster) {
+  return {
+    id: row.id,
+    name: row.original_name,
+    mimeType: row.mime_type,
+    fileSize: Number(row.file_size),
+    hasPoster: Boolean(hasPoster),
+    createdAt: row.created_at,
+  };
+}
+
+function presentFeedback(row) {
+  return {
+    id: row.id,
+    reviewerName: row.reviewer_name,
+    companyName: row.company_name,
+    comment: row.comment,
+    rating: Number(row.rating),
+    createdAt: row.created_at,
+  };
+}
+
+function attachSummary(data, row) {
+  if (row.document_count !== undefined && row.document_count !== null) {
+    data.documentCount = Number(row.document_count);
+  }
+  if (row.video_count !== undefined && row.video_count !== null) {
+    data.videoCount = Number(row.video_count);
+    data.hasVideo = data.videoCount > 0;
+  }
+  if (row.feedback_count !== undefined && row.feedback_count !== null) {
+    data.feedbackCount = Number(row.feedback_count);
+    data.averageRating = row.average_rating === null || row.average_rating === undefined
+      ? null
+      : Number(row.average_rating);
+  }
+}
+
+function presentClient(row, documents, videos, feedback) {
   const data = {
     id: row.id,
     name: row.name,
@@ -29,25 +67,39 @@ function presentClient(row, documents) {
     updatedAt: row.updated_at,
   };
 
+  attachSummary(data, row);
+
   if (documents) {
     data.documents = documents.map(presentDocument);
     data.documentCount = documents.length;
-  } else if (row.document_count !== undefined && row.document_count !== null) {
-    data.documentCount = Number(row.document_count);
+  }
+  if (videos) {
+    data.videos = videos;
+    data.videoCount = videos.length;
+    data.hasVideo = videos.length > 0;
+  }
+  if (feedback) {
+    data.feedback = feedback.map(presentFeedback);
+    data.feedbackCount = feedback.length;
+    if (feedback.length) {
+      const total = feedback.reduce((sum, item) => sum + Number(item.rating), 0);
+      data.averageRating = Math.round((total / feedback.length) * 10) / 10;
+    } else {
+      data.averageRating = null;
+    }
   }
 
   return data;
 }
 
-function presentPublicProfile(row, documents, hasPoster) {
+function presentPublicProfile(row, documents, videos) {
   return {
     name: row.name,
     slug: row.slug,
     description: row.description,
     hasLogo: Boolean(row.logo_path),
-    hasPoster: Boolean(hasPoster),
-    videoMimeType: row.video_mime_type,
     updatedAt: row.updated_at,
+    videos,
     documents: documents.map((document) => ({
       id: document.id,
       name: document.original_name,
@@ -60,6 +112,8 @@ function presentPublicProfile(row, documents, hasPoster) {
 
 module.exports = {
   presentDocument,
+  presentVideo,
+  presentFeedback,
   presentClient,
   presentPublicProfile,
 };

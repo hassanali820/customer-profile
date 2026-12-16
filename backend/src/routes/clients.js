@@ -11,6 +11,8 @@ router.get('/stats', asyncHandler(clients.getStats));
 router.get('/', asyncHandler(clients.listClients));
 router.post('/', uploadClientFiles, asyncHandler(clients.createClient));
 router.get('/:id/video', asyncHandler(clients.streamClientVideo));
+router.get('/:id/videos/:videoId', asyncHandler(clients.streamClientVideoById));
+router.delete('/:id/videos/:videoId', asyncHandler(clients.deleteVideo));
 router.get('/:id/logo', asyncHandler(clients.streamClientLogo));
 router.post('/:id/documents', uploadDocuments(), asyncHandler(clients.addDocuments));
 router.get('/:id', asyncHandler(clients.getClient));

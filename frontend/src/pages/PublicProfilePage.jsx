@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Download, FileText } from 'lucide-react';
+import { Download, FileText, Play } from 'lucide-react';
 import api from '../services/api';
-import { formatBytes, initials } from '../utils/format';
+import { StarPicker, StarRating } from '../components/Stars';
+import { formatBytes, getErrorMessage, initials } from '../utils/format';
 
 function Shell({ children }) {
   return (
-    <div className="min-h-screen bg-white">
-      <header className="border-b border-slate-200">
-        <div className="mx-auto flex max-w-5xl items-center px-6 py-4">
-          <span className="text-sm font-semibold tracking-wide text-navy-900">Client Profile</span>
+    <div className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-3xl items-center px-4 py-4 sm:px-6">
+          <span className="text-sm font-semibold tracking-wide text-navy-900">Candidate profile</span>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-6 py-10 sm:py-14">{children}</main>
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">{children}</main>
     </div>
   );
 }
@@ -20,7 +21,7 @@ function Shell({ children }) {
 function Message({ title, body }) {
   return (
     <Shell>
-      <div className="mx-auto max-w-lg rounded-xl border border-slate-200 px-8 py-12 text-center shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm sm:px-8">
         <h1 className="text-2xl font-semibold text-navy-900">{title}</h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">{body}</p>
       </div>
@@ -28,21 +29,150 @@ function Message({ title, body }) {
   );
 }
 
+function visitorKeyFor(slug) {
+  const storageKey = `candidate-response:${slug}`;
+  try {
+    const existing = localStorage.getItem(storageKey);
+    if (existing && /^[a-f0-9]{32}$/.test(existing)) return existing;
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(storageKey, key);
+    return key;
+  } catch {
+    return '';
+  }
+}
+
+function ResponseCard({ slug }) {
+  const visitorKey = useMemo(() => visitorKeyFor(slug), [slug]);
+  const [loading, setLoading] = useState(true);
+  const [submitted, setSubmitted] = useState(null);
+  const [name, setName] = useState('');
+  const [company, setCompany] = useState('');
+  const [comment, setComment] = useState('');
+  const [rating, setRating] = useState(0);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!visitorKey) {
+      setLoading(false);
+      return undefined;
+    }
+    let active = true;
+    api.get(`/public/profiles/${slug}/response`, { params: { visitorKey } })
+      .then((response) => {
+        if (!active) return;
+        if (response.data.data.submitted) setSubmitted(response.data.data.feedback);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, visitorKey]);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError('');
+    if (name.trim().length < 2) {
+      setError('Enter your name.');
+      return;
+    }
+    if (company.trim().length < 2) {
+      setError('Enter your company name.');
+      return;
+    }
+    if (comment.trim().length < 2) {
+      setError('Write a short comment.');
+      return;
+    }
+    if (rating < 1) {
+      setError('Choose a star rating.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await api.post(`/public/profiles/${slug}/response`, {
+        reviewerName: name.trim(),
+        companyName: company.trim(),
+        comment: comment.trim(),
+        rating,
+        visitorKey,
+      });
+      setSubmitted(response.data.data.feedback);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mt-10 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <h2 className="text-lg font-semibold text-navy-900">Your response</h2>
+      <p className="mt-1 text-sm text-slate-500">Leave your name, company, a comment, and a rating. You can submit this once.</p>
+      {loading ? (
+        <p className="mt-4 text-sm text-slate-500">Loading...</p>
+      ) : submitted ? (
+        <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-4">
+          <p className="text-sm font-medium text-emerald-800">Response submitted. Thank you.</p>
+          <p className="mt-2 text-sm text-slate-700">{submitted.reviewerName} · {submitted.companyName}</p>
+          <div className="mt-2">
+            <StarRating value={submitted.rating} size="md" />
+          </div>
+          <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{submitted.comment}</p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="reviewer-name">Your name</label>
+              <input id="reviewer-name" className="field" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="company-name">Company name</label>
+              <input id="company-name" className="field" maxLength={120} value={company} onChange={(event) => setCompany(event.target.value)} />
+            </div>
+          </div>
+          <div>
+            <label className="label" htmlFor="comment">Comment</label>
+            <textarea id="comment" className="field min-h-28" maxLength={1000} value={comment} onChange={(event) => setComment(event.target.value)} />
+          </div>
+          <div>
+            <p className="label">Rating</p>
+            <StarPicker value={rating} onChange={setRating} disabled={busy} />
+          </div>
+          <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Submitting...' : 'Submit response'}</button>
+        </form>
+      )}
+    </section>
+  );
+}
+
 export default function PublicProfilePage() {
   const { slug } = useParams();
   const [profile, setProfile] = useState(null);
   const [state, setState] = useState('loading');
+  const [activeVideoId, setActiveVideoId] = useState(null);
 
   useEffect(() => {
     let active = true;
     setState('loading');
     setProfile(null);
+    setActiveVideoId(null);
     api.get(`/public/profiles/${slug}`)
       .then((response) => {
         if (!active) return;
-        setProfile(response.data.data);
+        const data = response.data.data;
+        setProfile(data);
+        setActiveVideoId(data.videos?.[0]?.id || null);
         setState('ready');
-        document.title = `${response.data.data.name} · Client Profile`;
+        document.title = `${data.name} · Candidate profile`;
       })
       .catch((error) => {
         if (!active) return;
@@ -74,7 +204,7 @@ export default function PublicProfilePage() {
     return (
       <Message
         title="This profile is currently unavailable"
-        body="The organization that shared this link has turned the profile off. Please contact them if you need access."
+        body="The person who shared this link has turned the profile off. Please contact them if you need access."
       />
     );
   }
@@ -83,7 +213,7 @@ export default function PublicProfilePage() {
     return (
       <Message
         title="Profile not found"
-        body="This link does not match a client profile. Check the address and try again."
+        body="This link does not match a candidate profile. Check the address and try again."
       />
     );
   }
@@ -99,51 +229,82 @@ export default function PublicProfilePage() {
 
   const version = encodeURIComponent(profile.updatedAt || '');
   const logoUrl = `/api/public/profiles/${profile.slug}/logo?v=${version}`;
-  const videoUrl = `/api/public/profiles/${profile.slug}/video?v=${version}`;
-  const posterUrl = `/api/public/profiles/${profile.slug}/poster?v=${version}`;
+  const videos = profile.videos || [];
+  const activeVideo = videos.find((video) => video.id === activeVideoId) || videos[0];
+  const videoUrl = activeVideo
+    ? `/api/public/profiles/${profile.slug}/videos/${activeVideo.id}?v=${version}`
+    : '';
+  const posterUrl = activeVideo?.hasPoster
+    ? `/api/public/profiles/${profile.slug}/videos/${activeVideo.id}/poster?v=${version}`
+    : '';
 
   return (
     <Shell>
-      <section className="flex flex-col gap-6 sm:flex-row sm:items-start">
+      <section className="flex items-center gap-4 sm:gap-5">
         {profile.hasLogo ? (
-          <img src={logoUrl} alt={`${profile.name} logo`} className="h-20 w-20 rounded-xl border border-slate-200 bg-white object-contain p-2 shadow-sm" />
+          <img src={logoUrl} alt="" className="h-16 w-16 shrink-0 rounded-full border border-slate-200 bg-white object-cover shadow-sm sm:h-20 sm:w-20" />
         ) : (
-          <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-navy-900 text-xl font-semibold text-white shadow-sm">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-navy-900 text-lg font-semibold text-white shadow-sm sm:h-20 sm:w-20">
             {initials(profile.name)}
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-4xl">{profile.name}</h1>
+          <h1 className="break-words text-2xl font-semibold tracking-tight text-navy-900 sm:text-3xl">{profile.name}</h1>
           {profile.description && (
-            <p className="mt-4 max-w-2xl whitespace-pre-wrap text-base leading-7 text-slate-600">{profile.description}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600 sm:text-base">{profile.description}</p>
           )}
         </div>
       </section>
 
-      <section className="mt-12">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Introduction</h2>
-        <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-black shadow-sm">
-          <video
-            key={videoUrl}
-            className="max-h-[70vh] w-full"
-            controls
-            playsInline
-            preload="metadata"
-            poster={profile.hasPoster ? posterUrl : undefined}
-          >
-            <source src={videoUrl} type={profile.videoMimeType || 'video/mp4'} />
-          </video>
-        </div>
+      <section className="mt-8 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Videos</h2>
+        {videos.length === 0 ? (
+          <p className="mt-3 text-sm text-slate-500">No videos have been shared.</p>
+        ) : (
+          <>
+            <ul className="mt-3 space-y-2">
+              {videos.map((video, index) => {
+                const selected = video.id === activeVideo?.id;
+                return (
+                  <li key={video.id}>
+                    <button
+                      type="button"
+                      className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition ${selected ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-slate-200 hover:bg-slate-50'}`}
+                      onClick={() => setActiveVideoId(video.id)}
+                    >
+                      <Play className="h-4 w-4 shrink-0" />
+                      <span className="min-w-0 truncate">{video.name || `Video ${index + 1}`}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {activeVideo && (
+              <div className="mt-4 overflow-hidden rounded-lg bg-black">
+                <video
+                  key={videoUrl}
+                  className="max-h-[70vh] w-full"
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster={posterUrl || undefined}
+                >
+                  <source src={videoUrl} type={activeVideo.mimeType || 'video/mp4'} />
+                </video>
+              </div>
+            )}
+          </>
+        )}
       </section>
 
-      <section className="mt-12">
+      <section className="mt-8">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Documents</h2>
         {profile.documents.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">No documents have been shared.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+          <ul className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             {profile.documents.map((document) => (
-              <li key={document.id} className="flex flex-col gap-4 bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <li key={document.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
                   <div className="rounded-lg bg-slate-100 p-2 text-navy-900">
                     <FileText className="h-5 w-5" />
@@ -162,6 +323,8 @@ export default function PublicProfilePage() {
           </ul>
         )}
       </section>
+
+      <ResponseCard slug={profile.slug} />
     </Shell>
   );
 }

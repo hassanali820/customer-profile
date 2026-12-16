@@ -14,7 +14,7 @@ video=$(number "${MAX_VIDEO_MB:-100}" 100)
 logo=$(number "${MAX_LOGO_MB:-5}" 5)
 document=$(number "${MAX_DOCUMENT_MB:-25}" 25)
 
-# One create request can include the video, the logo, and up to 20 documents.
-total=$((video + logo + document * 20 + 64))
+# One create request can include 5 videos, the profile picture, and up to 20 documents.
+total=$((video * 5 + logo + document * 20 + 64))
 
 sed -i "s/client_max_body_size[[:space:]]*[^;]*;/client_max_body_size ${total}m;/" /etc/nginx/conf.d/default.conf

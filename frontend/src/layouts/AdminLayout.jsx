@@ -13,16 +13,16 @@ import { useAuth } from '../context/AuthContext';
 
 const links = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/clients', label: 'All Clients', icon: Users, end: true },
-  { to: '/admin/clients/new', label: 'Add New Client', icon: UserPlus, end: false },
+  { to: '/admin/clients', label: 'Candidates', icon: Users, end: true },
+  { to: '/admin/clients/new', label: 'Add candidate', icon: UserPlus, end: false },
   { to: '/admin/settings', label: 'Settings', icon: Settings, end: true },
 ];
 
 function pageTitle(pathname) {
   if (pathname === '/admin') return 'Dashboard';
-  if (pathname === '/admin/clients') return 'All Clients';
-  if (pathname === '/admin/clients/new') return 'Add New Client';
-  if (pathname.endsWith('/edit')) return 'Edit Client';
+  if (pathname === '/admin/clients') return 'Candidates';
+  if (pathname === '/admin/clients/new') return 'Add candidate';
+  if (pathname.endsWith('/edit')) return 'Edit candidate';
   if (pathname === '/admin/settings') return 'Settings';
   return 'Client Portal';
 }
@@ -100,7 +100,7 @@ export default function AdminLayout() {
           </button>
           <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
         </header>
-        <main className="px-4 py-6 lg:px-8">
+        <main className="min-w-0 px-4 py-6 lg:px-8">
           <Outlet />
         </main>
       </div>

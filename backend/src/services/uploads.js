@@ -9,6 +9,7 @@ const {
   assertVideo,
   assertDocument,
   randomStoredName,
+  cleanOriginalName,
 } = require('../utils/validators');
 
 async function saveLogo(file) {
@@ -24,16 +25,26 @@ async function saveVideo(file) {
     throw httpError(400, `Introduction video must be ${env.maxVideoSeconds} seconds or shorter.`);
   }
 
-  const relativePath = await storage.moveUploadedFile(file.path, 'videos', randomStoredName(ext));
+  const storedName = randomStoredName(ext);
+  const relativePath = await storage.moveUploadedFile(file.path, 'videos', storedName);
+  const stat = await fs.stat(storage.absolutePath(relativePath));
   const posterPath = posterKeyForVideo(relativePath);
+  const saved = {
+    relativePath,
+    mimeType: mime,
+    posterPath,
+    originalName: cleanOriginalName(file.originalname),
+    storedName,
+    fileSize: stat.size,
+  };
 
   try {
     await videoTools.createPoster(storage.absolutePath(relativePath), storage.absolutePath(posterPath));
-    return { relativePath, mimeType: mime, posterPath };
+    return saved;
   } catch (error) {
     console.error('Could not create a video poster');
     await storage.remove(posterPath);
-    return { relativePath, mimeType: mime, posterPath: null };
+    return { ...saved, posterPath: null };
   }
 }
 

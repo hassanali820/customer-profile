@@ -112,8 +112,8 @@ function assertSize(file, maxBytes, label) {
 
 function parseName(value) {
   const name = String(value || '').trim().replace(/\s+/g, ' ');
-  if (!name) throw httpError(400, 'Client name is required.');
-  if (name.length > 200) throw httpError(400, 'Client name must be 200 characters or fewer.');
+  if (!name) throw httpError(400, 'Candidate name is required.');
+  if (name.length > 200) throw httpError(400, 'Candidate name must be 200 characters or fewer.');
   return name;
 }
 
@@ -166,6 +166,36 @@ function parseOptionalBoolean(value, fallback) {
   throw httpError(400, 'Invalid profile status.');
 }
 
+function parsePersonName(value, label, max) {
+  const name = String(value || '').trim().replace(/\s+/g, ' ');
+  if (name.length < 2) throw httpError(400, `${label} must be at least 2 characters.`);
+  if (name.length > max) throw httpError(400, `${label} must be ${max} characters or fewer.`);
+  return name;
+}
+
+function parseComment(value) {
+  const comment = String(value || '').trim();
+  if (comment.length < 2) throw httpError(400, 'Please write a short comment.');
+  if (comment.length > 1000) throw httpError(400, 'Comment must be 1000 characters or fewer.');
+  return comment;
+}
+
+function parseRating(value) {
+  const rating = Number(value);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw httpError(400, 'Choose a rating from 1 to 5 stars.');
+  }
+  return rating;
+}
+
+function parseVisitorKey(value) {
+  const key = String(value || '').toLowerCase();
+  if (!/^[a-f0-9]{32}$/.test(key)) {
+    throw httpError(400, 'Could not save this response. Refresh the page and try again.');
+  }
+  return key;
+}
+
 function parseRequiredBoolean(value) {
   if (value === true || value === 'true') return true;
   if (value === false || value === 'false') return false;
@@ -176,9 +206,9 @@ function assertLogo(file) {
   const ext = extensionOf(cleanOriginalName(file.originalname));
   const mime = LOGO_TYPES[ext];
   if (!mime || !mimeAllowed(file, mime) || !matchesMagic(file.path, ext)) {
-    throw httpError(400, 'Logo must be a PNG, JPG, or WebP image.');
+    throw httpError(400, 'Profile picture must be a PNG, JPG, or WebP image.');
   }
-  assertSize(file, env.maxLogoBytes, 'Logo');
+  assertSize(file, env.maxLogoBytes, 'Profile picture');
   return { ext, mime };
 }
 
@@ -217,6 +247,10 @@ module.exports = {
   parseSlug,
   parseOptionalBoolean,
   parseRequiredBoolean,
+  parsePersonName,
+  parseComment,
+  parseRating,
+  parseVisitorKey,
   assertLogo,
   assertVideo,
   assertDocument,
