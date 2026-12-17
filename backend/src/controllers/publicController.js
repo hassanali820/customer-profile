@@ -45,7 +45,7 @@ async function getProfile(req, res) {
     return;
   }
 
-  const [documents, videos] = await Promise.all([
+  const [documents, videos, feedback] = await Promise.all([
     pool.query(
       `SELECT id, original_name, mime_type, file_size
        FROM documents
@@ -60,13 +60,20 @@ async function getProfile(req, res) {
        ORDER BY sort_order ASC, id ASC`,
       [client.id]
     ),
+    pool.query(
+      `SELECT id, reviewer_name, company_name, comment, rating, created_at
+       FROM feedback
+       WHERE client_id = $1
+       ORDER BY created_at DESC, id DESC`,
+      [client.id]
+    ),
   ]);
   const presentedVideos = await Promise.all(videos.rows.map(async (row) => (
     presentVideo(row, await storage.exists(posterKeyForVideo(row.file_path)))
   )));
   res.json({
     success: true,
-    data: presentPublicProfile(client, documents.rows, presentedVideos),
+    data: presentPublicProfile(client, documents.rows, presentedVideos, feedback.rows),
   });
 }
 

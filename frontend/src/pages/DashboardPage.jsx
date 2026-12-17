@@ -4,7 +4,7 @@ import { Files, Users, Video } from 'lucide-react';
 import api from '../services/api';
 import { StarRating } from '../components/Stars';
 import { useToast } from '../context/ToastContext';
-import { formatDate, getErrorMessage, profileUrl } from '../utils/format';
+import { formatDate, getErrorMessage } from '../utils/format';
 
 function StatCard({ icon: Icon, label, value, to }) {
   const content = (
@@ -93,7 +93,8 @@ export default function DashboardPage() {
                           Awaiting
                         </span>
                       )}
-                      <a className="btn-secondary" href={profileUrl(client.slug)} target="_blank" rel="noreferrer">View</a>
+                      <Link className="btn-secondary" to={`/admin/clients/${client.id}`}>View profile</Link>
+                      <Link className="btn-secondary" to={`/admin/clients/${client.id}#responses`}>View response</Link>
                       <Link className="btn-secondary" to={`/admin/clients/${client.id}/edit`}>Edit</Link>
                     </div>
                   </li>

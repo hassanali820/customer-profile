@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Download, FileText, Play } from 'lucide-react';
 import api from '../services/api';
-import { StarPicker, StarRating } from '../components/Stars';
+import ResponseList from '../components/ResponseList';
+import { StarPicker } from '../components/Stars';
+import { useAuth } from '../context/AuthContext';
 import { formatBytes, getErrorMessage, initials } from '../utils/format';
 
 function Shell({ children }) {
@@ -44,7 +46,8 @@ function visitorKeyFor(slug) {
   }
 }
 
-function ResponseCard({ slug }) {
+function ResponseCard({ slug, feedback, averageRating }) {
+  const { admin, loading: authLoading } = useAuth();
   const visitorKey = useMemo(() => visitorKeyFor(slug), [slug]);
   const [loading, setLoading] = useState(true);
   const [submitted, setSubmitted] = useState(null);
@@ -56,7 +59,8 @@ function ResponseCard({ slug }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!visitorKey) {
+    if (authLoading) return undefined;
+    if (admin || !visitorKey) {
       setLoading(false);
       return undefined;
     }
@@ -73,7 +77,7 @@ function ResponseCard({ slug }) {
     return () => {
       active = false;
     };
-  }, [slug, visitorKey]);
+  }, [admin, authLoading, slug, visitorKey]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -111,23 +115,24 @@ function ResponseCard({ slug }) {
     }
   }
 
+  const responses = submitted && !(feedback || []).some((item) => item.comment === submitted.comment && item.rating === submitted.rating && item.reviewerName === submitted.reviewerName)
+    ? [submitted, ...(feedback || [])]
+    : (feedback || []);
+  const showForm = !authLoading && !admin && !submitted && !loading;
+
   return (
-    <section className="mt-10 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="text-lg font-semibold text-navy-900">Your response</h2>
-      <p className="mt-1 text-sm text-slate-500">Leave your name, company, a comment, and a rating. You can submit this once.</p>
-      {loading ? (
+    <section id="responses" className="mt-10 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <h2 className="text-lg font-semibold text-navy-900">Responses</h2>
+      <div className="mt-4">
+        <ResponseList feedback={responses} averageRating={responses.length ? averageRating : null} />
+      </div>
+      {authLoading || (!admin && loading) ? (
         <p className="mt-4 text-sm text-slate-500">Loading...</p>
-      ) : submitted ? (
-        <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-4">
-          <p className="text-sm font-medium text-emerald-800">Response submitted. Thank you.</p>
-          <p className="mt-2 text-sm text-slate-700">{submitted.reviewerName} · {submitted.companyName}</p>
-          <div className="mt-2">
-            <StarRating value={submitted.rating} size="md" />
-          </div>
-          <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{submitted.comment}</p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      ) : submitted && !admin ? (
+        <p className="mt-4 text-sm font-medium text-emerald-700">Your response is saved. This link accepts one response from you.</p>
+      ) : showForm ? (
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4 border-t border-slate-100 pt-5">
+          <p className="text-sm text-slate-500">Leave your name, company, a comment, and a rating. You can submit this once.</p>
           {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -324,7 +329,7 @@ export default function PublicProfilePage() {
         )}
       </section>
 
-      <ResponseCard slug={profile.slug} />
+      <ResponseCard slug={profile.slug} feedback={profile.feedback} averageRating={profile.averageRating} />
     </Shell>
   );
 }

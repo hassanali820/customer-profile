@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, ExternalLink, Pencil, Search, Share2, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Search, Share2, Trash2 } from 'lucide-react';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { StarRating } from '../components/Stars';
@@ -152,7 +152,7 @@ export default function ClientsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="whitespace-nowrap px-4 py-3 font-medium">Candidate</th>
@@ -210,10 +210,9 @@ export default function ClientsPage() {
                       )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5">
-                      <div className="flex items-center gap-0.5">
-                        <a className="icon-btn" href={profileUrl(client.slug)} target="_blank" rel="noreferrer" title="View" aria-label="View public profile">
-                          <ExternalLink className="h-4 w-4" />
-                        </a>
+                      <div className="flex items-center gap-1">
+                        <Link className="btn-secondary px-2.5 py-1.5 text-xs" to={`/admin/clients/${client.id}`}>View profile</Link>
+                        <Link className="btn-secondary px-2.5 py-1.5 text-xs" to={`/admin/clients/${client.id}#responses`}>View response</Link>
                         <Link className="icon-btn" to={`/admin/clients/${client.id}/edit`} title="Edit" aria-label="Edit candidate">
                           <Pencil className="h-4 w-4" />
                         </Link>

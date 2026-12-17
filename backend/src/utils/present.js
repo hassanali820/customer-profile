@@ -92,7 +92,11 @@ function presentClient(row, documents, videos, feedback) {
   return data;
 }
 
-function presentPublicProfile(row, documents, videos) {
+function presentPublicProfile(row, documents, videos, feedback) {
+  const responses = (feedback || []).map(presentFeedback);
+  const averageRating = responses.length
+    ? Math.round((responses.reduce((sum, item) => sum + item.rating, 0) / responses.length) * 10) / 10
+    : null;
   return {
     name: row.name,
     slug: row.slug,
@@ -100,6 +104,9 @@ function presentPublicProfile(row, documents, videos) {
     hasLogo: Boolean(row.logo_path),
     updatedAt: row.updated_at,
     videos,
+    feedback: responses,
+    feedbackCount: responses.length,
+    averageRating,
     documents: documents.map((document) => ({
       id: document.id,
       name: document.original_name,

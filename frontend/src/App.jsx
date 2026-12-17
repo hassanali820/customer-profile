@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import ClientsPage from './pages/ClientsPage';
 import ClientFormPage from './pages/ClientFormPage';
+import CandidateProfilePage from './pages/CandidateProfilePage';
 import SettingsPage from './pages/SettingsPage';
 import PublicProfilePage from './pages/PublicProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="clients" element={<ClientsPage />} />
         <Route path="clients/new" element={<ClientFormPage />} />
         <Route path="clients/:id/edit" element={<ClientFormPage />} />
+        <Route path="clients/:id" element={<CandidateProfilePage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="/profile/:slug" element={<PublicProfilePage />} />

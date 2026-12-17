@@ -23,6 +23,7 @@ function pageTitle(pathname) {
   if (pathname === '/admin/clients') return 'Candidates';
   if (pathname === '/admin/clients/new') return 'Add candidate';
   if (pathname.endsWith('/edit')) return 'Edit candidate';
+  if (/^\/admin\/clients\/\d+$/.test(pathname)) return 'Candidate profile';
   if (pathname === '/admin/settings') return 'Settings';
   return 'Client Portal';
 }
