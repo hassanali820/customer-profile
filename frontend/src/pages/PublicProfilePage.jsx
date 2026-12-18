@@ -154,7 +154,7 @@ function ResponseCard({ slug, feedback, averageRating }) {
           </div>
           <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Submitting...' : 'Submit response'}</button>
         </form>
-      )}
+      ) : null}
     </section>
   );
 }
